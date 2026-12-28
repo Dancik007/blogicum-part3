@@ -11,7 +11,8 @@ from .models import Category, Comment, Post, User
 
 
 def visible_posts(owner=None):
-    condition = Q(is_published=True, category__is_published=True,
+    condition = Q(archived_at__isnull=True, is_published=True,
+                  category__is_published=True,
                   pub_date__lte=now())
     if owner and owner.is_authenticated:
         condition |= Q(author=owner)
@@ -42,9 +43,37 @@ def category_posts(request, category_slug):
 
 def profile(request, username):
     author = get_object_or_404(User, username=username)
+    count = archived_posts(author).count() if author == request.user else 0
     return feed(request, 'profile.html',
-                visible_posts(request.user).filter(author=author),
-                profile=author)
+                visible_posts(request.user).filter(
+                    author=author, archived_at__isnull=True
+                ), profile=author, archive_count=count)
+
+
+def archived_posts(user):
+    return Post.objects.filter(author=user, archived_at__isnull=False)
+
+
+@login_required
+def archive(request):
+    posts = archived_posts(request.user).select_related('category').order_by(
+        '-archived_at', '-pk'
+    )
+    page = Paginator(posts, POSTS_BY_PAGE).get_page(request.GET.get('page'))
+    return render(request, 'blog/archive.html', {'page_obj': page})
+
+
+@login_required
+@require_POST
+def archive_post(request, post_id, restore=False):
+    post = get_object_or_404(Post, pk=post_id, author=request.user)
+    if restore:
+        Post.objects.filter(pk=post.pk).update(archived_at=None)
+        return redirect('blog:post_detail', post.pk)
+    Post.objects.filter(pk=post.pk, archived_at__isnull=True).update(
+        archived_at=now()
+    )
+    return redirect('blog:archive')
 
 
 @login_required
@@ -106,6 +135,7 @@ def add_comment(request, post_id):
 
 @login_required
 def change_comment(request, post_id, comment_id, delete=False):
+    get_object_or_404(visible_posts(request.user), pk=post_id)
     comment = get_object_or_404(Comment, pk=comment_id, post_id=post_id,
                                 author=request.user)
     if delete:

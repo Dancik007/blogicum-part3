@@ -27,7 +27,16 @@
         </h6>
         <p class="card-text">{{ post.text|linebreaksbr }}</p>
         {% if user == post.author %}
+          {% if post.archived_at %}
+            <p class="alert alert-info">В архиве с {{ post.archived_at|date:"d.m.Y" }}. Запись видна только вам.</p>
+          {% endif %}
           <div class="mb-2">
+            <form method="post" class="d-inline" action="{% if post.archived_at %}{% url 'blog:restore_post' post.id %}{% else %}{% url 'blog:archive_post' post.id %}{% endif %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-primary" type="submit">
+                {% if post.archived_at %}Восстановить{% else %}В архив{% endif %}
+              </button>
+            </form>
             <a class="btn btn-sm text-muted" href="{% url 'blog:edit_post' post.id %}" role="button">
               Отредактировать публикацию
             </a>

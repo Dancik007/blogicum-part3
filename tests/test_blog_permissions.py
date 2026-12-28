@@ -46,3 +46,43 @@ class BlogPermissionsTests(TestCase):
                 comment.refresh_from_db()
                 self.assertEqual(comment.text, 'Спасибо за рассказ!')
                 self.assertEqual(comment.author, self.reader)
+
+    def test_archive_is_private_and_reversible(self):
+        post_id = self.post.pk
+        detail = reverse('blog:post_detail', args=[post_id])
+        archive = reverse('blog:archive')
+        hide = reverse('blog:archive_post', args=[post_id])
+        restore = reverse('blog:restore_post', args=[post_id])
+        comment = Comment.objects.create(
+            author=self.reader, post=self.post, text='Сохранить комментарий'
+        )
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(hide).status_code, 405)
+        self.assertRedirects(self.client.post(hide), archive)
+        self.assertContains(self.client.get(archive), self.post.title)
+        self.assertContains(self.client.get(detail), 'Восстановить')
+        self.client.logout()
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.client.force_login(self.reader)
+        for url in ('/', '/profile/writer/', '/category/trip/', archive):
+            self.assertNotContains(self.client.get(url), self.post.title)
+        self.assertEqual(self.client.post(restore).status_code, 404)
+        self.assertEqual(self.client.post(hide).status_code, 404)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertEqual(self.client.post(
+            reverse('blog:add_comment', args=[post_id]), {'text': 'test'}
+        ).status_code, 404)
+        self.client.force_login(self.author)
+        self.assertRedirects(self.client.post(restore), detail)
+        self.client.logout()
+        self.assertContains(self.client.get(detail), comment.text)
+
+    def test_restore_does_not_override_moderation(self):
+        self.client.force_login(self.author)
+        args = [self.post.pk]
+        self.client.post(reverse('blog:archive_post', args=args))
+        Post.objects.filter(pk=self.post.pk).update(is_published=False)
+        self.client.post(reverse('blog:restore_post', args=args))
+        self.post.refresh_from_db()
+        self.assertIsNone(self.post.archived_at)
+        self.assertFalse(self.post.is_published)

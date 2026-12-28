@@ -4,6 +4,11 @@ from . import views
 
 app_name = 'blog'
 urlpatterns = [
+    path('archive/', views.archive, name='archive'),
+    path('posts/<int:post_id>/archive/', views.archive_post,
+         name='archive_post'),
+    path('posts/<int:post_id>/restore/', views.archive_post,
+         {'restore': True}, name='restore_post'),
     path('', views.index, name='index'),
     path('profile/<str:username>/', views.profile, name='profile'),
     path('edit_profile/', views.edit_profile, name='edit_profile'),

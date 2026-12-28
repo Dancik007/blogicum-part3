@@ -37,6 +37,7 @@ class Location(PublishedAndCreatedAt):
 
 
 class Post(PublishedAndCreatedAt):
+    archived_at = models.DateTimeField("В архиве с", null=True, blank=True, default=None, editable=False)
     image = models.ImageField("Изображение", upload_to="posts/", blank=True)
     title = models.CharField('Заголовок', max_length=FIELDS_MAX_LENGTH)
     text = models.TextField('Текст')
