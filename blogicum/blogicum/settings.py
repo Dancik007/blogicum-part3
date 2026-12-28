@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 
@@ -6,7 +7,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-local-study-only')
 
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
+LOCAL_DEMO = "runserver" in sys.argv and "--insecure" in sys.argv
 
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 

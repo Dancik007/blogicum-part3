@@ -10,10 +10,16 @@
 python -m pip install -r requirements.txt
 python blogicum/manage.py migrate
 python blogicum/manage.py loaddata db.json
-python blogicum/manage.py runserver
+python blogicum/manage.py runserver --insecure
 ```
 
 Откройте [локальную ленту](http://127.0.0.1:8000/). Для доступа к админке создайте пользователя командой `python blogicum/manage.py createsuperuser`.
+
+## Демонстрация страниц ошибок
+
+По умолчанию отладка выключена. Запустите сервер командой `python blogicum/manage.py runserver --insecure`. На странице [тестовой ошибки](http://127.0.0.1:8000/test404) появится шаблон 404. При таком локальном запуске доступны стили и файлы из blogicum/media. Не используйте этот режим на публичном сервере.
+
+Для разработки в Windows CMD выполните `set DJANGO_DEBUG=1`, затем `python blogicum/manage.py runserver`. Чтобы вернуться к демонстрации, остановите сервер, выполните `set DJANGO_DEBUG=0` и снова запустите его с флагом `--insecure`.
 
 ## Проверка
 
